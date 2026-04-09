@@ -3,12 +3,16 @@ Constitutional Decision Repository - 헌재결정 검색 및 조회 기능
 """
 import requests
 import json
-from typing import Optional
+from typing import Optional, List
 from .base import BaseLawRepository, logger, LAW_API_SEARCH_URL, LAW_API_BASE_URL, search_cache, failure_cache
+from .constitutional_decision_phrase_index import ConstitutionalDecisionPhraseIndex
 
 
 class ConstitutionalDecisionRepository(BaseLawRepository):
     """헌재결정 검색 및 조회 관련 기능을 담당하는 Repository"""
+
+    def __init__(self, phrase_index: Optional[ConstitutionalDecisionPhraseIndex] = None):
+        self.phrase_index = phrase_index or ConstitutionalDecisionPhraseIndex()
     
     def search_constitutional_decision(
         self,
@@ -212,4 +216,85 @@ class ConstitutionalDecisionRepository(BaseLawRepository):
                 "error": f"예상치 못한 오류: {str(e)}",
                 "recovery_guide": "시스템 오류가 발생했습니다. 서버 로그를 확인하거나 관리자에게 문의하세요."
             }
+
+    def resolve_constitutional_decision(
+        self,
+        query: str,
+        issue_type: Optional[str] = None,
+        must_include: Optional[List[str]] = None,
+        candidate_limit: int = 5,
+        min_score: float = 0.72,
+        min_margin: float = 0.2,
+        min_term_matches: int = 2,
+    ) -> dict:
+        """
+        헌재결정 번호 확정형 검색.
+        현재는 검증된 로컬 인덱스를 최우선으로 사용하며, 기준 미달 시 HOLD-A 를 반환합니다.
+        """
+        local_matches = self.phrase_index.search(
+            query=query,
+            issue_type=issue_type,
+            must_include=must_include,
+            limit=candidate_limit,
+        )
+        if not local_matches:
+            return {
+                "query": query,
+                "status": "HOLD-A",
+                "reason": "검증된 로컬 헌재결정 인덱스에서 일치 후보를 찾지 못했습니다.",
+                "resolution_confidence": 0.0,
+                "matched_term_count": 0,
+                "candidates": [],
+                "source": "local_constitutional_index",
+                "grounding_policy": {
+                    "primary": ["constitutional_decision", "constitution"],
+                    "secondary": ["model_knowledge"],
+                    "instruction": "정답 판단의 직접 근거는 헌재결정과 헌법 조문으로 제시하고, 모델 지식은 보충 설명에만 사용합니다.",
+                    "unresolved_action": "status가 HOLD-A이면 결정번호를 단정하지 말고 [NEEDS_VERIFICATION]로 처리합니다.",
+                },
+            }
+
+        top_local = local_matches[0]
+        local_margin = round(top_local["score"] - (local_matches[1]["score"] if len(local_matches) > 1 else 0.0), 3)
+        matched_term_count = len(top_local.get("matched_terms", []))
+        local_resolved = (
+            top_local.get("verified")
+            and bool(top_local.get("decision_id"))
+            and bool(top_local.get("decision_number"))
+            and top_local["score"] >= min_score
+            and local_margin >= min_margin
+            and matched_term_count >= min_term_matches
+        )
+
+        result = {
+            "query": query,
+            "status": "RESOLVED" if local_resolved else "HOLD-A",
+            "reason": (
+                "검증된 로컬 헌재결정 인덱스에서 결정번호를 확정했습니다."
+                if local_resolved
+                else "로컬 헌재결정 인덱스 후보는 있으나 점수, 격차, 또는 검증 기준이 부족합니다."
+            ),
+            "resolution_confidence": top_local["score"],
+            "score_margin": local_margin,
+            "matched_term_count": matched_term_count,
+            "thresholds": {
+                "min_score": min_score,
+                "min_margin": min_margin,
+                "min_term_matches": min_term_matches,
+            },
+            "issue_type": issue_type,
+            "candidates": local_matches,
+            "best_candidate": top_local,
+            "source": "local_constitutional_index",
+            "grounding_policy": {
+                "primary": ["constitutional_decision", "constitution"],
+                "secondary": ["model_knowledge"],
+                "instruction": "정답 판단의 직접 근거는 헌재결정과 헌법 조문으로 제시하고, 모델 지식은 보충 설명에만 사용합니다.",
+                "unresolved_action": "status가 HOLD-A이면 결정번호를 단정하지 말고 [NEEDS_VERIFICATION]로 처리합니다.",
+            },
+        }
+        if local_resolved:
+            result["decision_id"] = top_local.get("decision_id")
+            result["decision_number"] = top_local.get("decision_number")
+        return result
 

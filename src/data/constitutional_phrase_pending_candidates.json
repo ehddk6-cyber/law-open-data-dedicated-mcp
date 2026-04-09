@@ -1,0 +1,42 @@
+{
+  "version": 1,
+  "description": "Pending candidate phrases for manual constitutional decision verification.",
+  "candidates": [
+    {
+      "topic": "평등원칙",
+      "aliases": [
+        "자의금지원칙과 평등원칙",
+        "차별취급의 합리성 심사"
+      ],
+      "keywords": ["평등원칙", "자의금지", "합리성"],
+      "issue_types": ["평등권"],
+      "status": "indexed",
+      "linked_decision_number": "2008헌바56",
+      "note": "constitutional_phrase_index.json에 반영 완료"
+    },
+    {
+      "topic": "과잉금지원칙",
+      "aliases": [
+        "비례원칙 4단계 심사",
+        "과잉금지원칙 최소침해 법익균형성"
+      ],
+      "keywords": ["과잉금지원칙", "비례원칙", "최소침해", "법익균형성"],
+      "issue_types": ["기본권제한"],
+      "status": "indexed",
+      "linked_decision_number": "2019헌바446",
+      "note": "constitutional_phrase_index.json에 반영 완료"
+    },
+    {
+      "topic": "국가배상청구권",
+      "aliases": [
+        "국가배상청구권 제한",
+        "국가배상청구권의 본질적 내용 침해"
+      ],
+      "keywords": ["국가배상청구권", "과잉금지원칙", "본질적 내용"],
+      "issue_types": ["국가배상청구권"],
+      "status": "indexed",
+      "linked_decision_number": "2014헌바148",
+      "note": "constitutional_phrase_index.json에 반영 완료"
+    }
+  ]
+}

@@ -6,10 +6,12 @@ from fastapi.responses import StreamingResponse
 from ..models.schemas import (
     GetAdministrativeAppealRequest,
     GetConstitutionalDecisionRequest,
+    ResolveConstitutionalDecisionRequest,
     GetLawArticleRequest,
     GetLawDetailRequest,
     GetLawInterpretationRequest,
     GetPrecedentRequest,
+    ResolvePrecedentRequest,
     SearchAdministrativeAppealRequest,
     SearchAdministrativeRuleRequest,
     SearchConstitutionalDecisionRequest,
@@ -96,6 +98,25 @@ def _tool_definitions():
             },
         },
         {
+            "name": "resolve_precedent_tool",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "query": {"type": "string"},
+                    "court": {"type": "string"},
+                    "date_from": {"type": "string"},
+                    "date_to": {"type": "string"},
+                    "issue_type": {"type": "string"},
+                    "must_include": {"type": "array", "items": {"type": "string"}},
+                    "candidate_limit": {"type": "integer", "minimum": 1, "maximum": 10},
+                    "min_score": {"type": "number", "minimum": 0, "maximum": 1},
+                    "min_margin": {"type": "number", "minimum": 0, "maximum": 1},
+                    "min_term_matches": {"type": "integer", "minimum": 1, "maximum": 10},
+                },
+                "required": ["query"],
+            },
+        },
+        {
             "name": "search_constitutional_decision_tool",
             "inputSchema": {
                 "type": "object",
@@ -114,6 +135,22 @@ def _tool_definitions():
                 "type": "object",
                 "properties": {"decision_id": {"type": "string"}},
                 "required": ["decision_id"],
+            },
+        },
+        {
+            "name": "resolve_constitutional_decision_tool",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "query": {"type": "string"},
+                    "issue_type": {"type": "string"},
+                    "must_include": {"type": "array", "items": {"type": "string"}},
+                    "candidate_limit": {"type": "integer", "minimum": 1, "maximum": 10},
+                    "min_score": {"type": "number", "minimum": 0, "maximum": 1},
+                    "min_margin": {"type": "number", "minimum": 0, "maximum": 1},
+                    "min_term_matches": {"type": "integer", "minimum": 1, "maximum": 10}
+                },
+                "required": ["query"],
             },
         },
         {

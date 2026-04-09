@@ -62,6 +62,10 @@ def register_http_routes(
     async def get_precedent(data: dict):
         return await tool_router.call_tool("get_precedent_tool", data)
 
+    @api.post("/tools/resolve_precedent_tool")
+    async def resolve_precedent(data: dict):
+        return await tool_router.call_tool("resolve_precedent_tool", data)
+
     @api.post("/tools/search_constitutional_decision_tool")
     async def search_constitutional_decision(data: dict):
         return await tool_router.call_tool("search_constitutional_decision_tool", data)
@@ -69,6 +73,10 @@ def register_http_routes(
     @api.post("/tools/get_constitutional_decision_tool")
     async def get_constitutional_decision(data: dict):
         return await tool_router.call_tool("get_constitutional_decision_tool", data)
+
+    @api.post("/tools/resolve_constitutional_decision_tool")
+    async def resolve_constitutional_decision(data: dict):
+        return await tool_router.call_tool("resolve_constitutional_decision_tool", data)
 
     @api.post("/tools/search_administrative_appeal_tool")
     async def search_administrative_appeal(data: dict):

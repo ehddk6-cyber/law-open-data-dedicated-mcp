@@ -4,7 +4,7 @@ Precedent Service - 판례 관련 비즈니스 로직
 import asyncio
 from typing import Optional, List
 from ..repositories.precedent_repository import PrecedentRepository
-from ..models import SearchPrecedentRequest, GetPrecedentRequest
+from ..models import SearchPrecedentRequest, GetPrecedentRequest, ResolvePrecedentRequest
 from ..core.error_handler import convert_to_error_dict, handle_api_errors
 from ..core.exceptions import ValidationError
 
@@ -120,4 +120,26 @@ class PrecedentService:
             req.precedent_id,
             req.case_number,
             arguments
+        )
+
+    @convert_to_error_dict
+    @handle_api_errors
+    async def resolve_precedent(self, req: ResolvePrecedentRequest, arguments: Optional[dict] = None) -> dict:
+        """사건번호/판례번호 확정형 검색"""
+        if arguments is None:
+            arguments = {}
+        issue_type = req.issue_type or self._infer_issue_type(req.query)
+        return await asyncio.to_thread(
+            self.repository.resolve_precedent,
+            req.query,
+            req.court,
+            req.date_from,
+            req.date_to,
+            arguments,
+            issue_type,
+            req.must_include,
+            req.candidate_limit,
+            req.min_score,
+            req.min_margin,
+            req.min_term_matches,
         )

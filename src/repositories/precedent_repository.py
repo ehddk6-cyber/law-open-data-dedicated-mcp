@@ -1,10 +1,12 @@
 """
 Precedent Repository - 판례 검색 및 조회 기능
 """
+import re
 import requests
 import json
 from typing import Optional, List, Dict, Tuple
 from .base import BaseLawRepository, logger, LAW_API_SEARCH_URL, LAW_API_BASE_URL, search_cache, failure_cache
+from .precedent_phrase_index import PrecedentPhraseIndex
 from ..utils.query_planner import extract_keywords, expand_synonyms, build_query_set, expand_date_range_stepwise
 from ..utils.result_normalizer import normalize_search_response
 from ..utils.retry_policy import RetryPolicy, ResultQuality
@@ -20,10 +22,85 @@ from ..core.exceptions import APIInvalidResponseError, APIRequestError, APITimeo
 class PrecedentRepository(BaseLawRepository):
     """판례 검색 및 조회 관련 기능을 담당하는 Repository"""
 
+    def __init__(self, phrase_index: Optional[PrecedentPhraseIndex] = None):
+        self.phrase_index = phrase_index or PrecedentPhraseIndex()
+
     @staticmethod
     def _cache_error(cache_key, error):
         failure_cache[cache_key] = error.to_dict()
         raise error
+
+    @staticmethod
+    def _normalize_case_number(value: Optional[str]) -> str:
+        return re.sub(r"\s+", "", value or "").lower()
+
+    @classmethod
+    def _contains_explicit_case_number(cls, text: Optional[str]) -> bool:
+        normalized = cls._normalize_case_number(text)
+        return bool(re.search(r"\d{2,4}[가-힣]{1,3}\d{1,8}", normalized))
+
+    @classmethod
+    def _extract_match_terms(cls, query: Optional[str], issue_type: Optional[str], must_include: Optional[List[str]]) -> List[str]:
+        terms = extract_keywords(query or "")
+        if issue_type:
+            terms.extend(extract_keywords(issue_type))
+        if must_include:
+            terms.extend(must_include)
+        seen = set()
+        deduped = []
+        for term in terms:
+            norm = cls._normalize_case_number(term)
+            if norm and norm not in seen:
+                seen.add(norm)
+                deduped.append(term)
+        return deduped[:8]
+
+    @classmethod
+    def _score_precedent_candidate(cls, candidate: Dict, match_terms: List[str], query: str) -> Dict:
+        raw = candidate.get("raw_data", {}) if isinstance(candidate.get("raw_data"), dict) else {}
+        title = (candidate.get("title") or raw.get("사건명") or "").strip()
+        summary = (candidate.get("summary") or raw.get("판시사항") or raw.get("판결요지") or "").strip()
+        case_number = raw.get("case_number") or raw.get("사건번호") or ""
+        text = f"{title} {summary} {case_number}".lower()
+        query_norm = cls._normalize_case_number(query)
+
+        matched_terms = []
+        score = 0.0
+
+        if case_number and cls._normalize_case_number(case_number) in query_norm:
+            score += 0.5
+            matched_terms.append(case_number)
+
+        for term in match_terms:
+            norm_term = cls._normalize_case_number(term)
+            if not norm_term:
+                continue
+            if norm_term in text:
+                matched_terms.append(term)
+                if norm_term == cls._normalize_case_number(case_number):
+                    score += 0.25
+                elif len(norm_term) >= 4:
+                    score += 0.14
+                else:
+                    score += 0.08
+
+        if title and query and title.lower() in query.lower():
+            score += 0.15
+
+        coverage = len(set(matched_terms)) / max(len(match_terms), 1)
+        score = min(1.0, score + (coverage * 0.2))
+
+        return {
+            "precedent_id": candidate.get("id") or raw.get("판례정보일련번호") or raw.get("id"),
+            "case_number": case_number or None,
+            "title": title,
+            "court": candidate.get("court") or raw.get("법원명"),
+            "date": candidate.get("date") or raw.get("선고일자"),
+            "summary": summary[:300] if summary else None,
+            "score": round(score, 3),
+            "matched_terms": sorted(set(matched_terms)),
+            "url": candidate.get("url"),
+        }
     
     def search_precedent(
         self,
@@ -728,4 +805,157 @@ class PrecedentRepository(BaseLawRepository):
             error_msg = f"예상치 못한 오류: {str(e)}"
             logger.exception(error_msg)
             raise APIRequestError(error_msg) from e
+
+    def resolve_precedent(
+        self,
+        query: str,
+        court: Optional[str] = None,
+        date_from: Optional[str] = None,
+        date_to: Optional[str] = None,
+        arguments: Optional[dict] = None,
+        issue_type: Optional[str] = None,
+        must_include: Optional[List[str]] = None,
+        candidate_limit: int = 5,
+        min_score: float = 0.72,
+        min_margin: float = 0.2,
+        min_term_matches: int = 2,
+    ) -> dict:
+        """
+        후보 수집이 아니라 사건번호/판례번호 확정 여부를 판단하는 검색.
+        점수가 낮거나 후보 간 격차가 작으면 HOLD-A 를 반환합니다.
+        """
+        local_matches = self.phrase_index.search(
+            query=query,
+            issue_type=issue_type,
+            must_include=must_include,
+            limit=candidate_limit,
+        )
+        if local_matches:
+            top_local = local_matches[0]
+            local_margin = round(top_local["score"] - (local_matches[1]["score"] if len(local_matches) > 1 else 0.0), 3)
+            local_resolved = (
+                top_local.get("verified")
+                and bool(top_local.get("precedent_id"))
+                and bool(top_local.get("case_number"))
+                and top_local["score"] >= 0.9
+                and local_margin >= 0.2
+            )
+            local_result = {
+                "query": query,
+                "status": "RESOLVED" if local_resolved else "HOLD-A",
+                "reason": (
+                    "검증된 로컬 판례 인덱스에서 사건번호를 확정했습니다."
+                    if local_resolved
+                    else "로컬 판례 인덱스 후보는 있으나, 검증 플래그 또는 점수 기준이 부족합니다."
+                ),
+                "resolution_confidence": top_local["score"],
+                "score_margin": local_margin,
+                "explicit_case_number_in_query": self._contains_explicit_case_number(query),
+                "matched_term_count": len(top_local.get("matched_terms", [])),
+                "thresholds": {
+                    "min_score": 0.9,
+                    "min_margin": 0.2,
+                    "min_term_matches": 1,
+                },
+                "matched_query": query,
+                "fallback_used": False,
+                "issue_type": issue_type,
+                "candidates": local_matches,
+                "best_candidate": top_local,
+                "grounding_policy": {
+                    "primary": ["precedent", "statute"],
+                    "secondary": ["model_knowledge"],
+                    "instruction": "정답 판단의 직접 근거는 판례와 법령으로 제시하고, 모델 지식은 보충 설명에만 사용합니다.",
+                    "unresolved_action": "status가 HOLD-A이면 사건번호를 단정하지 말고 [NEEDS_VERIFICATION]로 처리합니다.",
+                    "local_index_rule": "로컬 인덱스에는 검증된 매핑만 추가합니다.",
+                },
+                "source": "local_phrase_index",
+            }
+            if local_resolved:
+                local_result["precedent_id"] = top_local.get("precedent_id")
+                local_result["case_number"] = top_local.get("case_number")
+            return local_result
+
+        search_result = self.search_precedent_with_fallback(
+            query=query,
+            page=1,
+            per_page=max(candidate_limit, 5),
+            court=court,
+            date_from=date_from,
+            date_to=date_to,
+            arguments=arguments,
+            issue_type=issue_type,
+            must_include=must_include,
+        )
+        self.raise_for_error_result(search_result)
+
+        normalized = search_result.get("normalized_results", [])
+        if not normalized:
+            return {
+                "query": query,
+                "status": "HOLD-A",
+                "reason": "검색 결과에서 판례 후보를 확보하지 못했습니다.",
+                "resolution_confidence": 0.0,
+                "candidates": [],
+                "matched_query": search_result.get("matched_query"),
+                "fallback_used": search_result.get("fallback_used", False),
+            }
+
+        match_terms = self._extract_match_terms(query, issue_type, must_include)
+        scored = [
+            self._score_precedent_candidate(candidate, match_terms, query)
+            for candidate in normalized[:candidate_limit]
+        ]
+        scored.sort(key=lambda item: item["score"], reverse=True)
+
+        top = scored[0]
+        second_score = scored[1]["score"] if len(scored) > 1 else 0.0
+        margin = round(top["score"] - second_score, 3)
+        explicit_case_number = self._contains_explicit_case_number(query)
+        matched_term_count = len(top.get("matched_terms", []))
+        strict_score_threshold = min_score if explicit_case_number else max(min_score, 0.9)
+        strict_term_threshold = min_term_matches if explicit_case_number else max(min_term_matches, 3)
+        resolved = (
+            bool(top.get("precedent_id"))
+            and bool(top.get("case_number"))
+            and top["score"] >= strict_score_threshold
+            and margin >= min_margin
+            and matched_term_count >= strict_term_threshold
+        )
+
+        result = {
+            "query": query,
+            "status": "RESOLVED" if resolved else "HOLD-A",
+            "reason": (
+                "상위 후보의 점수와 후보 간 격차가 기준을 충족해 사건번호를 확정했습니다."
+                if resolved
+                else "상위 후보 점수, 후보 간 격차, 또는 핵심 용어 일치 수가 부족해 사건번호 확정을 보류합니다."
+            ),
+            "resolution_confidence": top["score"],
+            "score_margin": margin,
+            "explicit_case_number_in_query": explicit_case_number,
+            "matched_term_count": matched_term_count,
+            "thresholds": {
+                "min_score": strict_score_threshold,
+                "min_margin": min_margin,
+                "min_term_matches": strict_term_threshold,
+            },
+            "matched_query": search_result.get("matched_query"),
+            "fallback_used": search_result.get("fallback_used", False),
+            "issue_type": issue_type,
+            "candidates": scored,
+            "best_candidate": top,
+            "grounding_policy": {
+                "primary": ["precedent", "statute"],
+                "secondary": ["model_knowledge"],
+                "instruction": "정답 판단의 직접 근거는 판례와 법령으로 제시하고, 모델 지식은 보충 설명에만 사용합니다.",
+                "unresolved_action": "status가 HOLD-A이면 사건번호를 단정하지 말고 [NEEDS_VERIFICATION]로 처리합니다.",
+            },
+        }
+
+        if resolved:
+            result["precedent_id"] = top.get("precedent_id")
+            result["case_number"] = top.get("case_number")
+
+        return result
 

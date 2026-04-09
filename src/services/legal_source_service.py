@@ -1,6 +1,7 @@
 from ..models import (
     GetAdministrativeAppealRequest,
     GetConstitutionalDecisionRequest,
+    ResolveConstitutionalDecisionRequest,
     GetLawArticleRequest,
     GetLawInterpretationRequest,
     SearchAdministrativeAppealRequest,
@@ -63,6 +64,19 @@ class LegalSourceService:
         return self.constitutional_decision_repository.get_constitutional_decision(
             decision_id=req.decision_id,
             arguments=arguments,
+        )
+
+    @convert_to_error_dict
+    @handle_api_errors
+    async def resolve_constitutional_decision(self, req: ResolveConstitutionalDecisionRequest, arguments=None):
+        return self.constitutional_decision_repository.resolve_constitutional_decision(
+            query=req.query,
+            issue_type=req.issue_type,
+            must_include=req.must_include,
+            candidate_limit=req.candidate_limit,
+            min_score=req.min_score,
+            min_margin=req.min_margin,
+            min_term_matches=req.min_term_matches,
         )
 
     @convert_to_error_dict

@@ -1,0 +1,135 @@
+{
+  "version": 1,
+  "description": "Pending candidate phrases for manual precedent verification. Case numbers are intentionally omitted until verified.",
+  "candidates": [
+    {
+      "topic": "행정행위 무효와 묵시적 취소",
+      "aliases": [
+        "양립할 수 없는 후행처분에 의한 묵시적 취소",
+        "수익적 행정처분 묵시적 취소 가능성"
+      ],
+      "keywords": ["행정행위", "수익적 처분", "묵시적 취소", "후행처분"],
+      "issue_types": ["행정행위무효"],
+      "status": "indexed",
+      "linked_case_number": "98두1895",
+      "note": "precedent_phrase_index.json에 반영 완료"
+    },
+    {
+      "topic": "처분성",
+      "aliases": [
+        "항고소송의 대상이 되는 처분",
+        "공권력 행사로서의 처분성"
+      ],
+      "keywords": ["처분성", "항고소송", "공권력성"],
+      "issue_types": ["처분성"],
+      "status": "indexed",
+      "linked_case_number": "94누6062",
+      "note": "precedent_phrase_index.json에 반영 완료"
+    },
+    {
+      "topic": "원고적격",
+      "aliases": [
+        "법률상 이익의 구체적 판단",
+        "원고적격과 법률상 보호이익"
+      ],
+      "keywords": ["원고적격", "법률상 이익", "보호규범"],
+      "issue_types": ["소송요건"],
+      "status": "indexed",
+      "linked_case_number": "99두8565",
+      "note": "precedent_phrase_index.json에 반영 완료"
+    },
+    {
+      "topic": "재량권 일탈·남용",
+      "aliases": [
+        "재량권의 일탈 남용 심사",
+        "재량행위의 한계"
+      ],
+      "keywords": ["재량", "재량권남용", "비례원칙"],
+      "issue_types": ["재량권남용"],
+      "status": "pending_verification",
+      "note": "행정법 총론 빈출"
+    },
+    {
+      "topic": "하자의 승계",
+      "aliases": [
+        "선행처분과 후행처분 사이 하자의 승계",
+        "하자의 승계 인정 여부"
+      ],
+      "keywords": ["하자의 승계", "선행처분", "후행처분"],
+      "issue_types": ["행정행위무효"],
+      "status": "indexed",
+      "linked_case_number": "2016두49938",
+      "note": "precedent_phrase_index.json에 반영 완료"
+    },
+    {
+      "topic": "정보공개 거부처분",
+      "aliases": [
+        "정보공개청구 거부처분",
+        "비공개 사유와 정보공개"
+      ],
+      "keywords": ["정보공개", "비공개", "거부처분"],
+      "issue_types": ["정보공개"],
+      "status": "indexed",
+      "linked_case_number": "2012두11409",
+      "note": "precedent_phrase_index.json에 반영 완료"
+    },
+    {
+      "topic": "신뢰보호원칙과 수익적 처분 취소",
+      "aliases": [
+        "수익적 행정처분의 취소 제한",
+        "신뢰보호와 직권취소"
+      ],
+      "keywords": ["신뢰보호", "수익적 처분", "직권취소"],
+      "issue_types": ["행정행위무효"],
+      "status": "indexed",
+      "linked_case_number": "2012두17186",
+      "note": "precedent_phrase_index.json에 반영 완료"
+    },
+    {
+      "topic": "묵시적 철회",
+      "aliases": [
+        "새로운 직위해제처분을 하면 종전 처분은 묵시적으로 철회",
+        "후행 직위해제처분에 의한 묵시적 철회"
+      ],
+      "keywords": ["묵시적 철회", "직위해제", "후행처분"],
+      "issue_types": ["행정행위무효"],
+      "status": "indexed",
+      "linked_case_number": "95누8119",
+      "note": "precedent_phrase_index.json에 반영 완료"
+    },
+    {
+      "topic": "행정절차법상 청문",
+      "aliases": [
+        "청문 실시의무 위반",
+        "행정절차법 청문 누락"
+      ],
+      "keywords": ["청문", "행정절차", "절차하자"],
+      "issue_types": ["행정절차"],
+      "status": "indexed",
+      "linked_case_number": "2016두63224",
+      "note": "precedent_phrase_index.json에 반영 완료"
+    },
+    {
+      "topic": "헌법상 평등원칙 심사",
+      "aliases": [
+        "자의금지원칙과 평등원칙",
+        "차별취급의 합리성 심사"
+      ],
+      "keywords": ["평등", "자의금지", "차별"],
+      "issue_types": ["평등권"],
+      "status": "pending_verification",
+      "note": "헌법 OX 빈출"
+    },
+    {
+      "topic": "과잉금지원칙",
+      "aliases": [
+        "비례원칙 4단계 심사",
+        "과잉금지원칙의 요건"
+      ],
+      "keywords": ["과잉금지", "비례원칙", "최소침해"],
+      "issue_types": ["기본권제한"],
+      "status": "pending_verification",
+      "note": "헌법 기본권 일반론"
+    }
+  ]
+}

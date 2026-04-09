@@ -1,0 +1,54 @@
+{
+  "version": 1,
+  "description": "Curated constitutional decision phrase to decision number index. Only add verified mappings.",
+  "entries": [
+    {
+      "aliases": [
+        "자의금지원칙과 평등원칙",
+        "차별취급의 합리성 심사",
+        "평등원칙 위반 여부 심사"
+      ],
+      "keywords": ["평등원칙", "자의금지", "차별취급", "합리성"],
+      "issue_types": ["평등권"],
+      "decision_number": "2008헌바56",
+      "decision_id": "14934",
+      "title": "구 국가유공자 등 예우 및 지원에 관한 법률 제70조 제1항 단서 위헌소원",
+      "court": "헌법재판소",
+      "verified": true,
+      "note": "평등원칙 심사에서 자의금지원칙과 합리적 이유의 유무를 판단 기준으로 제시하는 대표 결정.",
+      "source_note": "국가법령정보센터 detcInfoP.do?detcSeq=14934 확인"
+    },
+    {
+      "aliases": [
+        "과잉금지원칙과 비례원칙",
+        "과잉금지원칙 최소침해 법익균형성",
+        "비례원칙 4단계 심사"
+      ],
+      "keywords": ["과잉금지원칙", "비례원칙", "최소침해", "법익균형성"],
+      "issue_types": ["기본권제한"],
+      "decision_number": "2019헌바446",
+      "decision_id": "170177",
+      "title": "도로교통법 제148조의2 제1항 제1호 등 위헌소원",
+      "court": "헌법재판소",
+      "verified": true,
+      "note": "기본권 제한 심사에서 목적의 정당성, 수단의 적합성, 침해의 최소성, 법익균형성을 확인하는 대표 결정.",
+      "source_note": "국가법령정보센터 detcInfoP.do?detcSeq=170177 확인"
+    },
+    {
+      "aliases": [
+        "국가배상청구권 제한과 과잉금지원칙",
+        "국가배상청구권의 본질적 내용 침해 여부",
+        "배상기준의 합리성 심사"
+      ],
+      "keywords": ["국가배상청구권", "과잉금지원칙", "본질적 내용", "재산권"],
+      "issue_types": ["국가배상청구권"],
+      "decision_number": "2014헌바148",
+      "decision_id": "166582",
+      "title": "구 공무원연금법 제64조 제1항 제1호 등 위헌소원",
+      "court": "헌법재판소",
+      "verified": true,
+      "note": "국가배상청구권과 관련해 입법형성권의 한계 및 과잉금지원칙 심사 구조를 확인할 때 활용 가능하다.",
+      "source_note": "국가법령정보센터 detcInfoP.do?detcSeq=166582 확인"
+    }
+  ]
+}

@@ -38,6 +38,19 @@ class GetPrecedentRequest(BaseModel):
     case_number: Optional[str] = None
 
 
+class ResolvePrecedentRequest(BaseModel):
+    query: str = Field(..., description="판례 식별용 자연어 질의")
+    court: Optional[str] = None
+    date_from: Optional[str] = None
+    date_to: Optional[str] = None
+    issue_type: Optional[str] = None
+    must_include: Optional[List[str]] = None
+    candidate_limit: int = Field(7, ge=1, le=10)
+    min_score: float = Field(0.72, ge=0.0, le=1.0)
+    min_margin: float = Field(0.2, ge=0.0, le=1.0)
+    min_term_matches: int = Field(2, ge=1, le=10)
+
+
 class SearchConstitutionalDecisionRequest(BaseModel):
     query: Optional[str] = Field(None, description="헌재결정 검색어")
     page: int = Field(1, ge=1)
@@ -48,6 +61,16 @@ class SearchConstitutionalDecisionRequest(BaseModel):
 
 class GetConstitutionalDecisionRequest(BaseModel):
     decision_id: str = Field(..., description="헌재결정 일련번호")
+
+
+class ResolveConstitutionalDecisionRequest(BaseModel):
+    query: str = Field(..., description="헌재결정 식별용 자연어 질의")
+    issue_type: Optional[str] = None
+    must_include: Optional[List[str]] = None
+    candidate_limit: int = Field(5, ge=1, le=10)
+    min_score: float = Field(0.72, ge=0.0, le=1.0)
+    min_margin: float = Field(0.2, ge=0.0, le=1.0)
+    min_term_matches: int = Field(2, ge=1, le=10)
 
 
 class SearchAdministrativeAppealRequest(BaseModel):

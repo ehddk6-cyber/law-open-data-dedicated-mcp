@@ -19,8 +19,10 @@ from ..models.schemas import (
     GetLawArticleRequest,
     SearchPrecedentRequest,
     GetPrecedentRequest,
+    ResolvePrecedentRequest,
     SearchConstitutionalDecisionRequest,
     GetConstitutionalDecisionRequest,
+    ResolveConstitutionalDecisionRequest,
     SearchAdministrativeAppealRequest,
     GetAdministrativeAppealRequest,
     SearchAdministrativeRuleRequest,
@@ -130,6 +132,26 @@ class ToolRouter:
                 }
             },
             {
+                "name": "resolve_precedent_tool",
+                "description": "판례 사건번호 확정형 검색 (불확실하면 HOLD-A)",
+                "inputSchema": {
+                    "type": "object",
+                    "properties": {
+                        "query": {"type": "string", "description": "판례 식별용 자연어 질의"},
+                        "court": {"type": "string", "description": "법원 코드"},
+                        "date_from": {"type": "string", "description": "시작일자 (YYYYMMDD)"},
+                        "date_to": {"type": "string", "description": "종료일자 (YYYYMMDD)"},
+                        "issue_type": {"type": "string", "description": "쟁점 유형"},
+                        "must_include": {"type": "array", "items": {"type": "string"}},
+                        "candidate_limit": {"type": "integer", "minimum": 1, "maximum": 10, "default": 7},
+                        "min_score": {"type": "number", "minimum": 0, "maximum": 1, "default": 0.72},
+                        "min_margin": {"type": "number", "minimum": 0, "maximum": 1, "default": 0.2},
+                        "min_term_matches": {"type": "integer", "minimum": 1, "maximum": 10, "default": 2}
+                    },
+                    "required": ["query"],
+                }
+            },
+            {
                 "name": "search_constitutional_decision_tool",
                 "description": "헌재결정 검색",
                 "inputSchema": {
@@ -150,6 +172,23 @@ class ToolRouter:
                     "type": "object",
                     "properties": {"decision_id": {"type": "string", "description": "헌재결정 일련번호"}},
                     "required": ["decision_id"],
+                }
+            },
+            {
+                "name": "resolve_constitutional_decision_tool",
+                "description": "헌재결정 번호 확정형 검색 (불확실하면 HOLD-A)",
+                "inputSchema": {
+                    "type": "object",
+                    "properties": {
+                        "query": {"type": "string", "description": "헌재결정 식별용 자연어 질의"},
+                        "issue_type": {"type": "string", "description": "쟁점 유형"},
+                        "must_include": {"type": "array", "items": {"type": "string"}},
+                        "candidate_limit": {"type": "integer", "minimum": 1, "maximum": 10, "default": 5},
+                        "min_score": {"type": "number", "minimum": 0, "maximum": 1, "default": 0.72},
+                        "min_margin": {"type": "number", "minimum": 0, "maximum": 1, "default": 0.2},
+                        "min_term_matches": {"type": "integer", "minimum": 1, "maximum": 10, "default": 2}
+                    },
+                    "required": ["query"],
                 }
             },
             {
@@ -275,6 +314,10 @@ class ToolRouter:
             elif name == "get_precedent_tool":
                 req = GetPrecedentRequest(**arguments)
                 return await self.precedent_service.get_precedent(req, arguments=arguments)
+
+            elif name == "resolve_precedent_tool":
+                req = ResolvePrecedentRequest(**arguments)
+                return await self.precedent_service.resolve_precedent(req, arguments=arguments)
             
             elif name == "search_constitutional_decision_tool":
                 req = SearchConstitutionalDecisionRequest(**arguments)
@@ -283,6 +326,10 @@ class ToolRouter:
             elif name == "get_constitutional_decision_tool":
                 req = GetConstitutionalDecisionRequest(**arguments)
                 return await self.legal_source_service.get_constitutional_decision(req, arguments=arguments)
+
+            elif name == "resolve_constitutional_decision_tool":
+                req = ResolveConstitutionalDecisionRequest(**arguments)
+                return await self.legal_source_service.resolve_constitutional_decision(req, arguments=arguments)
             
             elif name == "search_administrative_appeal_tool":
                 req = SearchAdministrativeAppealRequest(**arguments)
