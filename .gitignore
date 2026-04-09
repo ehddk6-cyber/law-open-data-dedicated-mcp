@@ -1,0 +1,10 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.venv/
+.env
+.omx/
+downloads/
+tmp_guide*.html
+*:Zone.Identifier
